@@ -200,6 +200,29 @@ const Logic = (() => {
     return out;
   };
 
+  /* ---------- importar de novo um baralho que já existe ---------- */
+  // Mesmo nome e idioma = atualizar. Mesma frente = troca só o conteúdo; a revisão feita aqui fica como está.
+  // mine: [{ id, name, lang, cards }]. Devolve, por baralho do arquivo: { d, id, edits: [{ card, o }], fresh, same }.
+  const planImport = (mine, incoming) => {
+    const key = t => String(t || '').normalize('NFC').replace(/\s+/g, ' ').trim(), used = new Set();
+    const seen = d => d.cards.filter(c => c.s).length;
+    return incoming.map(d => {
+      const own = mine.filter(m => !used.has(m.id) && key(m.name) === key(d.name) && (m.lang || '') === (d.lang || '')).sort((a, b) => seen(b) - seen(a))[0];
+      if (!own) return { d, id: null, edits: [], fresh: d.cards, same: 0 };
+      used.add(own.id);
+      const by = new Map(), edits = [], fresh = []; let same = 0;
+      for (const c of own.cards) { const k = key(c.f); by.has(k) ? by.get(k).push(c) : by.set(k, [c]); }
+      for (const q of by.values()) q.sort((a, b) => !!b.s - !!a.s);
+      for (const c of d.cards) {
+        const card = by.get(key(c.f))?.shift();
+        if (!card) { fresh.push(c); continue; }
+        const o = {}; for (const f of ['b', 'ex', 'et', 'h', 'pr']) if (c[f] && c[f] !== card[f]) o[f] = c[f];
+        if (Object.keys(o).length) edits.push({ card, o }); else same++;
+      }
+      return { d, id: own.id, edits, fresh, same };
+    });
+  };
+
   /* ---------- conferência da resposta digitada ---------- */
   const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const lev = (a, b) => {
@@ -219,6 +242,6 @@ const Logic = (() => {
     return best;
   };
 
-  return { DAY, uid, p2, dayKey, endOfDay, addDays, grade, interval, isNew, isDue, shuffle, buildQueue, xpFor, levelAt, MISSIONS, zero, sumDays, streak, bestStreak, dayCoins, card, parseFile, lines, splitText, mergeDocs, norm, checkTyped };
+  return { DAY, uid, p2, dayKey, endOfDay, addDays, grade, interval, isNew, isDue, shuffle, buildQueue, xpFor, levelAt, MISSIONS, zero, sumDays, streak, bestStreak, dayCoins, card, parseFile, lines, splitText, mergeDocs, planImport, norm, checkTyped };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;

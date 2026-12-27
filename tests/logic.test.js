@@ -245,3 +245,23 @@ test('parseFile: JSON com frase da IA antes e depois', () => {
   const r = Logic.parseFile('Claro! Aqui está:\n{"baralho":"X","cartoes":[{"frente":"a","verso":"b"}]}\nBons estudos!');
   assert.equal(r[0].name, 'X'); assert.equal(r[0].cards.length, 1);
 });
+
+// ---------- planImport ----------
+
+test('planImport: atualiza o conteúdo pela frente, sem tocar na revisão', () => {
+  const s = { d: 1, st: 1, di: 1, sc: 1, r: 3, l: 0, q: 2, lr: 9 };
+  const mine = [
+    { id: 'copia', name: 'Eneida 1', lang: 'la', cards: [{ id: 'z', f: 'arma', b: 'armas' }] },
+    { id: 'a', name: 'Eneida 1', lang: 'la', cards: [{ id: '1', f: 'arma', b: 'armas', ex: 'arma virumque', et: 'I, 1', s }, { id: '2', f: 'vir', b: 'homem', h: 'masc.' }, { id: '3', f: 'só aqui', b: 'x' }] },
+    { id: 'b', name: 'Eneida 1', lang: '', cards: [] }
+  ];
+  const [p, q] = Logic.planImport(mine, [
+    { name: 'Eneida 1', lang: 'la', cards: [{ f: 'arma', b: 'armas', ex: 'arma virumque', et: 'Canto as armas\nI, 1', s: { r: 99 } }, { f: 'vir', b: 'homem' }, { f: 'cano', b: 'cantar' }] },
+    { name: 'Outro', lang: 'la', cards: [{ f: 'arma', b: 'armas' }] }
+  ]);
+  assert.equal(p.id, 'a'); // entre dois de mesmo nome, vale o que já foi estudado
+  assert.equal(p.edits.length, 1); assert.equal(p.edits[0].card.id, '1');
+  assert.deepEqual(p.edits[0].o, { et: 'Canto as armas\nI, 1' });
+  assert.equal(p.same, 1); assert.deepEqual(p.fresh.map(c => c.f), ['cano']);
+  assert.equal(q.id, null); assert.equal(q.fresh.length, 1);
+});
