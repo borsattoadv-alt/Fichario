@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fichário</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icone-192.png"><link rel="apple-touch-icon" href="icons/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fichário">
+<meta name="theme-color" content="#ffd84d"><meta name="robots" content="noindex">
+<script>window.FICHARIO_SOLO = true;</script>
+</head>
+<body>
+<header id="top">
+  <a class="brand" href="#hoje">Fichário</a>
+  <nav id="nav" aria-label="Seções"></nav>
+  <div id="stats"></div>
+</header>
+<div id="notice" role="status" hidden></div>
+<main id="main"><p class="load">Abrindo seus baralhos…</p></main>
+<section id="study" aria-label="Sessão de estudo" hidden></section>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="vendor/ts-fsrs.js"></script>
+<script src="logic.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

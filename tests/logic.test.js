@@ -1,0 +1,247 @@
+const { test } = require('node:test');
+const assert = require('node:assert');
+
+globalThis.FSRS = require('../vendor/ts-fsrs.js');
+const Logic = require('../logic.js');
+
+const DAY_MS = 864e5;
+const T0 = Date.UTC(2026, 0, 10, 12);
+
+// ---------- parseFile ----------
+
+test('parseFile reads a deck object with Portuguese keys', () => {
+  const txt = JSON.stringify({
+    baralho: 'Inglês', idioma: 'en',
+    cartoes: [{ frente: 'cat', verso: 'gato', dica: 'animal', exemplo: 'The cat sleeps.' }]
+  });
+  const [deck] = Logic.parseFile(txt);
+  assert.equal(deck.name, 'Inglês');
+  assert.equal(deck.lang, 'en');
+  assert.deepEqual(deck.cards, [{ f: 'cat', b: 'gato', h: 'animal', ex: 'The cat sleeps.' }]);
+});
+
+test('parseFile reads {baralhos:[...]} as several decks', () => {
+  const txt = JSON.stringify({
+    baralhos: [
+      { nome: 'A', cartoes: [{ frente: 'x', verso: 'y' }] },
+      { nome: 'B', cartoes: [{ frente: 'p', verso: 'q' }] }
+    ]
+  });
+  const decks = Logic.parseFile(txt);
+  assert.deepEqual(decks.map(d => d.name), ['A', 'B']);
+  assert.deepEqual(decks[1].cards, [{ f: 'p', b: 'q' }]);
+});
+
+test('parseFile unwraps JSON inside a code fence', () => {
+  const txt = 'Aqui está:\n```json\n[{"frente":"oi","verso":"hi"}]\n```';
+  const [deck] = Logic.parseFile(txt);
+  assert.deepEqual(deck.cards, [{ f: 'oi', b: 'hi' }]);
+});
+
+test('parseFile accepts a plain array of cards', () => {
+  const cards = Logic.parseFile(JSON.stringify([{ frente: 'a', verso: 'b' }, { frente: 'c', verso: 'd' }]))[0].cards;
+  assert.deepEqual(cards, [{ f: 'a', b: 'b' }, { f: 'c', b: 'd' }]);
+});
+
+test('parseFile reads CSV with ; separator and header row', () => {
+  const [deck] = Logic.parseFile('frente;verso\ncão;dog\ngato;cat');
+  assert.deepEqual(deck.cards, [{ f: 'cão', b: 'dog' }, { f: 'gato', b: 'cat' }]);
+});
+
+test('parseFile reads CSV with , separator, quoted cells, escaped quotes and multi-line cells', () => {
+  const txt = 'frente,verso\n"casa","house"\n"mesa","""table"""\n"linha","uma\nduas"';
+  const [deck] = Logic.parseFile(txt);
+  assert.deepEqual(deck.cards, [
+    { f: 'casa', b: 'house' },
+    { f: 'mesa', b: '"table"' },
+    { f: 'linha', b: 'uma\nduas' }
+  ]);
+});
+
+test('parseFile reads Anki tab export with # header lines and HTML', () => {
+  const txt = '#separator:tab\n#html:true\nhola\t<b>hello</b><br>world\nadios\tbye';
+  const [deck] = Logic.parseFile(txt);
+  assert.deepEqual(deck.cards, [{ f: 'hola', b: 'hello\nworld' }, { f: 'adios', b: 'bye' }]);
+});
+
+test('parseFile reads P:/R: pairs, keeping multi-line answers', () => {
+  const txt = 'P: What is 2+2?\nR: four\n\nP: Capital?\nR: Paris\nor Lyon';
+  const [deck] = Logic.parseFile(txt);
+  assert.deepEqual(deck.cards, [
+    { f: 'What is 2+2?', b: 'four' },
+    { f: 'Capital?', b: 'Paris\nor Lyon' }
+  ]);
+});
+
+test('parseFile reads "frente :: verso" lines', () => {
+  const [deck] = Logic.parseFile('casa :: house\ngato :: cat');
+  assert.deepEqual(deck.cards, [{ f: 'casa', b: 'house' }, { f: 'gato', b: 'cat' }]);
+});
+
+test('parseFile on prose where every line has commas does not throw (reports output)', () => {
+  const txt = 'Esta frase, aqui, tem vírgula, sim\nOutra linha, também, com, vírgulas, muitas\nterceira, linha, aqui, ok';
+  const decks = Logic.parseFile(txt);
+  assert.ok(Array.isArray(decks));
+  // Current behaviour: prose is silently turned into garbage cards, e.g. f:'Esta frase', b:'aqui'.
+  // Recorded here as documentation, not as a desired outcome.
+});
+
+// ---------- grade / interval ----------
+
+test('grade: new -> Good x3 makes the due date grow each time', () => {
+  let s = null, now = T0;
+  const dues = [];
+  for (let i = 0; i < 4; i++) {
+    s = Logic.grade(s, 3, 0.9, now);
+    dues.push(s.d);
+    now = s.d;
+  }
+  for (let i = 1; i < dues.length; i++) assert.ok(dues[i] > dues[i - 1], `due ${i} should be after due ${i - 1}`);
+  assert.equal(s.r, 4);
+});
+
+test('grade: a lapse (Again) shortens the interval, then Good grows it again', () => {
+  let s = null, now = T0;
+  const intervals = [];
+  for (let i = 0; i < 4; i++) {
+    s = Logic.grade(s, 3, 0.9, now);
+    intervals.push(s.d - now);
+    now = s.d;
+  }
+  s = Logic.grade(s, 1, 0.9, now);
+  const lapseInterval = s.d - now;
+  assert.equal(s.l, 1, 'lapse counted');
+  assert.ok(lapseInterval < intervals[intervals.length - 1], 'interval after Again must be shorter than the last Good interval');
+  now = s.d;
+  s = Logic.grade(s, 3, 0.9, now);
+  assert.ok(s.d - now > lapseInterval, 'Good after the lapse must schedule further out again');
+});
+
+test('interval labels: min, h, dia/dias, meses, ano/anos', () => {
+  assert.equal(Logic.interval(60e3), '1 min');
+  assert.equal(Logic.interval(5 * 60e3), '5 min');
+  assert.equal(Logic.interval(2 * 3600e3), '2 h');
+  assert.equal(Logic.interval(DAY_MS), '1 dia');
+  assert.equal(Logic.interval(5 * DAY_MS), '5 dias');
+  assert.equal(Logic.interval(60 * DAY_MS), '2 meses');
+  assert.equal(Logic.interval(400 * DAY_MS), '1,1 ano');
+  assert.equal(Logic.interval(800 * DAY_MS), '2,2 anos');
+});
+
+// ---------- buildQueue ----------
+
+test('buildQueue: due cards come first, future cards are left out', () => {
+  const dueCard = { id: 'due', s: { d: Date.UTC(2020, 0, 1) } };
+  const future = { id: 'future', s: { d: Date.UTC(2099, 0, 1) } };
+  const fresh = { id: 'new1' };
+  const q = Logic.buildQueue([future, fresh, dueCard], 5);
+  assert.equal(q[0], 'due');
+  assert.ok(!q.includes('future'));
+  assert.ok(q.includes('new1'));
+});
+
+test('buildQueue: respects the new-card limit', () => {
+  const cards = [1, 2, 3, 4, 5].map(i => ({ id: 'n' + i }));
+  const q = Logic.buildQueue(cards, 2);
+  assert.equal(q.length, 2);
+  assert.deepEqual(q, ['n1', 'n2']);
+});
+
+// ---------- sumDays ----------
+
+test('sumDays merges iPhone and computer parts of the same day', () => {
+  const months = {
+    '2026-01': {
+      d: {
+        '10': {
+          iphone: { x: 10, n: 5, ok: 3, nw: 1, t: 20, cb: 2 },
+          pc: { x: 5, n: 2, ok: 1, nw: 0, t: 5, cb: 4 }
+        }
+      }
+    }
+  };
+  const days = Logic.sumDays(months);
+  assert.deepEqual(days['2026-01-10'], { x: 15, n: 7, ok: 4, nw: 1, t: 25, cb: 4 });
+});
+
+// ---------- streak ----------
+
+test('streak: today empty but yesterday studied still counts', () => {
+  const now = new Date(2026, 0, 10, 12);
+  const days = { '2026-01-09': { n: 3 }, '2026-01-08': { n: 1 } };
+  assert.equal(Logic.streak(days, now), 2);
+  assert.equal(Logic.streak({ '2026-01-09': { n: 3 }, '2026-01-10': { n: 1 } }, now), 2);
+  assert.equal(Logic.streak({}, now), 0);
+});
+
+test('bestStreak: finds the longest run across a gap', () => {
+  const days = { '2026-01-06': { n: 1 }, '2026-01-08': { n: 1 }, '2026-01-09': { n: 2 }, '2026-01-10': { n: 3 } };
+  assert.equal(Logic.bestStreak(days), 3);
+});
+
+// ---------- levelAt ----------
+
+test('levelAt: boundaries at 0, 120 and 360 XP', () => {
+  assert.deepEqual(Logic.levelAt(0), { l: 1, from: 0, to: 120, pct: 0 });
+  assert.equal(Logic.levelAt(119).l, 1);
+  assert.equal(Logic.levelAt(119).pct, 99);
+  assert.deepEqual(Logic.levelAt(120), { l: 2, from: 120, to: 360, pct: 0 });
+  assert.equal(Logic.levelAt(359).l, 2);
+  assert.deepEqual(Logic.levelAt(360), { l: 3, from: 360, to: 720, pct: 0 });
+});
+
+// ---------- checkTyped ----------
+
+test('checkTyped: ignores case, accents, parentheses and leading articles', () => {
+  assert.equal(Logic.checkTyped('sao paulo', 'São Paulo'), 2);
+  assert.equal(Logic.checkTyped('CAFÉ', 'café'), 2);
+  assert.equal(Logic.checkTyped('house', 'the house'), 2);
+  assert.equal(Logic.checkTyped('a casa', 'casa'), 2);
+  assert.equal(Logic.checkTyped('Paris', 'Paris (cidade)'), 2);
+});
+
+test('checkTyped: a small typo scores 1', () => {
+  assert.equal(Logic.checkTyped('helo', 'hello'), 1);
+});
+
+test('checkTyped: wrong or empty answers score 0', () => {
+  assert.equal(Logic.checkTyped('xyz', 'the house'), 0);
+  assert.equal(Logic.checkTyped('', 'the house'), 0);
+  assert.equal(Logic.checkTyped('   ', 'the house'), 0);
+});
+
+// ---------- splitText ----------
+
+test('splitText: loses no characters when joined back', () => {
+  const text = 'Primeira linha\nSegunda linha\nTerceira linha\n'.repeat(20);
+  assert.equal(Logic.splitText(text, 3).join(''), text);
+});
+
+// ---------- mergeDocs ----------
+
+test('mergeDocs: soma dois aparelhos sem perder revisões nem ressuscitar cartões', () => {
+  const s = lr => ({ d: 1, st: 1, di: 1, sc: 1, r: 1, l: 0, q: 2, lr });
+  const mine = {
+    'deck-a': { name: 'A' }, 'deck-z': { name: 'Z', x: 1 },
+    'cards-1': { deck: 'a', cards: { c1: { f: 'x', b: 'y', s: s(50) }, c2: { f: 'm', b: 'n' }, c3: null } },
+    'month-2026-12': { d: { '27': { s1: { x: 10, n: 1 } } } }, profile: { goal: 30, buys: { b1: { p: 5 } } }
+  };
+  const theirs = {
+    'deck-a': { name: 'Velho' }, 'deck-z': { name: 'Z' }, 'deck-n': { name: 'N' }, people: { list: {} },
+    'cards-1': { deck: 'a', cards: { c1: { f: 'x', b: 'y', s: s(40) }, c2: { f: 'm', b: 'n', s: s(60) }, c3: { f: 'volta', b: 'não' }, c4: { f: 'novo', b: 'q' } } },
+    'month-2026-12': { d: { '27': { s1: { x: 10, n: 1 }, s2: { x: 20, n: 2 } } } }, profile: { goal: 10, buys: { b2: { p: 7 } } }
+  };
+  const o = Logic.mergeDocs(mine, theirs);
+  assert.deepEqual(Object.keys(o['cards-1'].cards).sort(), ['c2', 'c4']);
+  assert.equal(o['cards-1'].cards.c2.s.lr, 60);
+  assert.deepEqual(o['month-2026-12'], { d: { '27': { s2: { x: 20, n: 2 } } } });
+  assert.deepEqual(o.profile.buys, { b1: { p: 5 }, b2: { p: 7 } });
+  assert.equal(o.profile.goal, undefined);
+  assert.deepEqual(o['deck-n'], { name: 'N' });
+  assert.ok(!o['deck-a'] && !o['deck-z'] && !o.people);
+});
+
+test('parseFile: JSON com frase da IA antes e depois', () => {
+  const r = Logic.parseFile('Claro! Aqui está:\n{"baralho":"X","cartoes":[{"frente":"a","verso":"b"}]}\nBons estudos!');
+  assert.equal(r[0].name, 'X'); assert.equal(r[0].cards.length, 1);
+});

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fichário de estudos</title>
+<meta name="claude:search" content="Aplicativo de flashcards em português com repetição espaçada (FSRS), no estilo Anki e Duolingo. A pessoa cola um texto ou envia PDF, Word ou foto e a IA cria os cartões, ou importa um arquivo pronto. Tem perfis separados para quem divide o app, modo de idiomas com pronúncia, pontos, níveis, sequência de dias, moedas, prêmios e sons. Visual de ficha pautada sobre amarelo marca-texto, com um mascote em forma de ficha.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Gabarito:wght@600;800&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="top">
+  <a class="brand" href="#hoje">Fichário</a>
+  <nav id="nav" aria-label="Seções"></nav>
+  <div id="stats"></div>
+</header>
+<div id="notice" role="status" hidden></div>
+<main id="main"><p class="load">Abrindo seus baralhos…</p></main>
+<section id="study" aria-label="Sessão de estudo" hidden></section>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="vendor/ts-fsrs.js"></script>
+<script src="logic.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
