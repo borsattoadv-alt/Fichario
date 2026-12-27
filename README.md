@@ -4,6 +4,8 @@ Aplicativo de flashcards em português, com repetição programada (FSRS), perfi
 
 Os cartões e o progresso ficam só no aparelho de quem usa. Nada é enviado para este repositório.
 
+**Usar agora:** https://borsattoadv-alt.github.io/Fichario/
+
 ## Instalar
 
 - **iPhone:** abra o endereço do app no Safari, toque em Compartilhar e em "Adicionar à Tela de Início". Use sempre pelo ícone.
@@ -16,4 +18,18 @@ Os cartões e o progresso ficam só no aparelho de quem usa. Nada é enviado par
 - O site servido pelo GitHub Pages fica em `docs/`, uma cópia de `app/`.
 - Testes: `node --test`.
 
-Licenças das bibliotecas e fontes em `vendor/LICENCAS.txt`.
+## Contribuir
+
+Correções, ideias e melhorias são bem-vindas, inclusive de quem está começando. Veja [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licença
+
+O Fichário usa a [PolyForm Noncommercial 1.0.0](LICENSE.md). Em resumo:
+
+- **Pode:** usar, estudar, modificar e compartilhar para fins pessoais, de aprendizado, de pesquisa ou sem fins comerciais, inclusive em instituições de ensino.
+- **Não pode:** vender, incluir em produto ou serviço pago ou usar de qualquer outra forma com fim comercial.
+- **Ao compartilhar:** inclua a licença e o aviso de autoria que está no início dela.
+
+Este resumo só ajuda a leitura. O que vale é o texto da licença. O código é aberto para consulta e colaboração, mas, por causa da restrição comercial, não é "open source" na definição da Open Source Initiative.
+
+As bibliotecas e fontes de terceiros, em `vendor/` e `solo/fonts/`, mantêm as próprias licenças, reproduzidas em `vendor/LICENCAS.txt`.
