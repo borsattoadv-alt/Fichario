@@ -1,4 +1,4 @@
-# Fichário
+# Flashcards em Dia
 
 Aplicativo de flashcards em português, com repetição programada (FSRS), perfis separados, pontos, prêmios, sons e modo de idiomas. Funciona no navegador, pode ser instalado no iPhone e no Windows e abre sem internet.
 
@@ -14,8 +14,9 @@ Os cartões e o progresso ficam só no aparelho de quem usa. Nada é enviado par
 ## Para quem mexe no código
 
 - `index.html`, `app.css`, `logic.js` (regras), `store.js` (armazenamento), `app.js` (telas).
-- `node solo/build.js <pasta>` monta o site instalável em `app/` e o arquivo único `Fichario.html`.
+- `node solo/build.js <pasta>` monta o site instalável em `app/` e o arquivo único `Flashcards-em-Dia.html`.
 - O site servido pelo GitHub Pages fica em `docs/`, uma cópia de `app/`.
+- O nome antigo, Fichário, continua no endereço do site e nas chaves internas (`fichario`). Trocar qualquer um deles faria quem já usa perder o acesso ao progresso.
 - Testes: `node --test`.
 
 ## Contribuir
@@ -24,7 +25,7 @@ Correções, ideias e melhorias são bem-vindas, inclusive de quem está começa
 
 ## Licença
 
-O Fichário usa a [PolyForm Noncommercial 1.0.0](LICENSE.md). Em resumo:
+O Flashcards em Dia usa a [PolyForm Noncommercial 1.0.0](LICENSE.md). Em resumo:
 
 - **Pode:** usar, estudar, modificar e compartilhar para fins pessoais, de aprendizado, de pesquisa ou sem fins comerciais, inclusive em instituições de ensino.
 - **Não pode:** vender, incluir em produto ou serviço pago ou usar de qualquer outra forma com fim comercial.

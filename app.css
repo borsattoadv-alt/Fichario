@@ -42,7 +42,7 @@ label.check{display:flex;align-items:center;gap:10px;font-weight:400;min-height:
 #nav{display:flex;gap:4px;margin-inline:auto}
 #nav a{color:inherit;text-decoration:none;font-weight:600;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px}
 #nav a[aria-current]{background:var(--ink);color:var(--bg)}
-#stats{display:flex;align-items:center;gap:12px;font-weight:700}
+#stats{flex:none;display:flex;align-items:center;gap:12px;font-weight:700}
 #stats span{display:flex;gap:4px;align-items:center}
 #stats a{color:inherit;display:grid;place-items:center;width:44px;height:44px;border-radius:12px}
 #notice{background:var(--ink);color:var(--bg);padding:10px max(16px,calc(50vw - 560px));display:flex;gap:12px;align-items:center;font-size:15px}
@@ -156,5 +156,5 @@ dialog form{display:grid;gap:14px}
 fieldset{border:0;padding:0;margin:0;display:flex;gap:10px;flex-wrap:wrap}legend{font-weight:600;margin-bottom:6px}
 fieldset label{position:relative;width:44px;height:44px}fieldset input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 fieldset span{border-radius:12px;border:3px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}fieldset input:checked+span{border-color:var(--ink)}fieldset input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
-@media(max-width:560px){#stats{gap:6px}.faces{gap:14px}}
+@media(max-width:560px){#top{gap:8px}.brand{font-size:18px;line-height:1.1}#stats{gap:6px}.faces{gap:14px}}
 .tip{background:var(--panel);border-radius:16px;padding:16px;max-width:460px}.tip button{margin-top:10px}

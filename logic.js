@@ -1,4 +1,4 @@
-/* Regras do Fichário, sem tela: repetição espaçada, pontuação e leitura de arquivos. */
+/* Regras do Flashcards em Dia, sem tela: repetição espaçada, pontuação e leitura de arquivos. */
 const Logic = (() => {
   const DAY = 864e5;
   const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
