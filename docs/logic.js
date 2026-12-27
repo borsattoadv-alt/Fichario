@@ -169,6 +169,46 @@ const Logic = (() => {
     out.push(t.slice(at)); return out.filter(x => x.trim());
   };
 
+  /* ---------- uso e dificuldade ---------- */
+  // use-<aaaa-mm>: { c: { <cartão>: { <aparelho>: [respostas, erros, "difícil", segundos, última] } } }. Cada aparelho grava só a própria parte.
+  const sumUse = docs => {
+    const out = {};
+    for (const m of docs) for (const [id, devs] of Object.entries(m?.c || {})) for (const u of Object.values(devs || {})) if (Array.isArray(u)) {
+      const o = out[id] ||= { n: 0, e: 0, h: 0, t: 0 }; ['n', 'e', 'h', 't'].forEach((k, i) => { o[k] += +u[i] || 0; });
+    }
+    return out;
+  };
+  const KINDS = {
+    fixar: { n: 'Ainda não fixou', p: 'Erra com frequência desde o começo.' },
+    esquece: { n: 'Esquece depois', p: 'Chega a aprender, mas perde com o tempo.' },
+    esforco: { n: 'Lembra com esforço', p: 'Acerta, mas demora ou marca “Difícil”.' },
+    ok: { n: 'Indo bem', p: 'Está no caminho certo.' },
+    firme: { n: 'Dominado', p: 'Só volta depois de semanas ou meses.' },
+    novo: { n: 'Ainda não estudado', p: 'Sem respostas para avaliar.' }
+  };
+  const HARD = ['fixar', 'esquece', 'esforco'];
+  // O histórico anterior a este registro vem do próprio estado de revisão (s.r respostas, s.l esquecimentos).
+  const diagnose = (cards, use) => {
+    const avg = cards.map(c => use[c.id]).filter(u => u?.n).map(u => u.t / u.n).sort((a, b) => a - b), slow = Math.max(15, 2 * (avg[avg.length >> 1] || 0));
+    return cards.map(c => {
+      const u = use[c.id] || { n: 0, e: 0, h: 0, t: 0 }, s = c.s, n = Math.max(u.n, s?.r || 0), e = Math.min(n, Math.max(u.e, s?.l || 0)), l = s?.l || 0, bad = n ? e / n : 0;
+      const kind = !n ? 'novo' : l >= 2 && bad >= .2 && (s.st < 21 || l >= 4) ? 'esquece' : s?.st >= 21 ? 'firme' : n >= 2 && bad >= .35 ? 'fixar' : u.n >= 2 && (u.h / u.n >= .4 || u.t / u.n >= slow) ? 'esforco' : 'ok';
+      return { c, n, e, kind, score: (e + .3) / (n + 1.5) + ((s?.di || 5) - 5) / 25 + (HARD.includes(kind) ? .5 : 0) };
+    });
+  };
+  const hardest = list => list.filter(x => HARD.includes(x.kind)).sort((a, b) => b.score - a.score);
+  // Só entra na lista o baralho com respostas suficientes para comparar.
+  const weakDecks = list => {
+    const by = {};
+    for (const x of list) if (x.n) { const o = by[x.c.deck] ||= { id: x.c.deck, n: 0, e: 0, hard: 0, seen: 0 }; o.n += x.n; o.e += x.e; o.seen++; if (HARD.includes(x.kind)) o.hard++; }
+    return Object.values(by).filter(o => o.n >= 5 && (o.hard || o.e)).map(o => ({ ...o, err: o.e / o.n, score: o.e / o.n + o.hard / o.seen })).sort((a, b) => b.score - a.score);
+  };
+  const period = (days, from, to, now = new Date()) => { const o = { n: 0, ok: 0, t: 0, d: 0 }; for (let i = from; i < to; i++) { const x = days[dayKey(addDays(now, -i))]; if (x?.n) { o.n += x.n; o.ok += x.ok; o.t += x.t; o.d++; } } return o; };
+
+  /* ---------- lembrete no calendário ---------- */
+  const reminderICS = (time, day) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Flashcards em Dia//PT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', `UID:flashcards-em-dia-${time.replace(':', '')}@fichario`, `DTSTAMP:${day}T000000Z`, `DTSTART:${day}T${time.replace(':', '')}00`, 'DURATION:PT15M', 'RRULE:FREQ=DAILY', 'SUMMARY:Estudar no Flashcards em Dia', 'DESCRIPTION:Hora de revisar seus cartões.', 'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Hora de revisar seus cartões', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  const TIMES = Array.from({ length: 36 }, (_, i) => `${p2(6 + (i >> 1))}:${i % 2 ? '30' : '00'}`);
+
   /* ---------- juntar cópias de dois aparelhos ---------- */
   // Devolve o que gravar em "mine". Cartão: vale a revisão mais recente; apagado em um lado continua apagado.
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -176,7 +216,7 @@ const Logic = (() => {
   const mergeDocs = (mine, theirs) => {
     const out = {};
     for (const [id, t] of Object.entries(theirs)) {
-      if (!isObj(t) || !/^(profile$|(deck|cards|month)-[\w-]+$)/.test(id)) continue;
+      if (!isObj(t) || !/^(profile$|(deck|cards|month|use)-[\w-]+$)/.test(id)) continue;
       const m = mine[id];
       if (!m) { out[id] = t; continue; }
       if (id.startsWith('cards-')) {
@@ -195,6 +235,10 @@ const Logic = (() => {
         const d = {}; // cada parte pertence a uma única sessão; fica a versão com mais respostas
         for (const [day, parts] of Object.entries(t.d || {})) for (const [sid, p] of Object.entries(parts || {})) if (p && !((m.d?.[day]?.[sid]?.n || 0) >= p.n)) (d[day] ||= {})[sid] = p;
         if (Object.keys(d).length) out[id] = { d };
+      } else if (id.startsWith('use-')) {
+        const c = {};
+        for (const [cid, devs] of Object.entries(t.c || {})) for (const [dev, u] of Object.entries(devs || {})) if (Array.isArray(u) && !((m.c?.[cid]?.[dev]?.[0] || 0) >= u[0])) (c[cid] ||= {})[dev] = u;
+        if (Object.keys(c).length) out[id] = { c };
       } else if (t.x && !m.x) out[id] = { x: 1 };
     }
     return out;
@@ -242,6 +286,6 @@ const Logic = (() => {
     return best;
   };
 
-  return { DAY, uid, p2, dayKey, endOfDay, addDays, grade, interval, isNew, isDue, shuffle, buildQueue, xpFor, levelAt, MISSIONS, zero, sumDays, streak, bestStreak, dayCoins, card, parseFile, lines, splitText, mergeDocs, planImport, norm, checkTyped };
+  return { DAY, uid, p2, dayKey, endOfDay, addDays, grade, interval, isNew, isDue, shuffle, buildQueue, xpFor, levelAt, MISSIONS, zero, sumDays, streak, bestStreak, dayCoins, card, parseFile, lines, splitText, sumUse, KINDS, HARD, diagnose, hardest, weakDecks, period, reminderICS, TIMES, mergeDocs, planImport, norm, checkTyped };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;

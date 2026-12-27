@@ -2,7 +2,9 @@
 
 Aplicativo de flashcards em português, com repetição programada (FSRS), perfis separados, pontos, prêmios, sons e modo de idiomas. Funciona no navegador, pode ser instalado no iPhone e no Windows e abre sem internet.
 
-Os cartões e o progresso ficam só no aparelho de quem usa. Nada é enviado para este repositório.
+A tela Desempenho mostra acertos, erros e os cartões e baralhos que mais precisam de estudo, com treino dirigido. O lembrete diário vai para o calendário do aparelho.
+
+Os cartões e o progresso ficam só no aparelho de quem usa. Isso inclui os dados de uso. Nada é enviado para este repositório.
 
 **Usar agora:** https://borsattoadv-alt.github.io/Fichario/
 
@@ -17,6 +19,7 @@ Os cartões e o progresso ficam só no aparelho de quem usa. Nada é enviado par
 - `node solo/build.js <pasta>` monta o site instalável em `app/` e o arquivo único `Flashcards-em-Dia.html`.
 - O site servido pelo GitHub Pages fica em `docs/`, uma cópia de `app/`.
 - O nome antigo, Fichário, continua no endereço do site e nas chaves internas (`fichario`). Trocar qualquer um deles faria quem já usa perder o acesso ao progresso.
+- Uso por cartão: documentos `use-AAAA-MM`, no formato `{ c: { <cartão>: { <aparelho>: [respostas, erros, "difícil", segundos, última resposta] } } }`. As contas de dificuldade ficam em `logic.js` (`sumUse`, `diagnose`, `hardest`, `weakDecks`, `period`), sem depender da tela.
 - Testes: `node --test`.
 
 ## Contribuir

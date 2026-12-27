@@ -29,6 +29,8 @@ button.go{background:var(--acc);color:var(--on)}
 button.big{font:600 20px var(--title);min-height:56px;padding:10px 28px;border-radius:16px}
 button.link{background:none;padding-inline:8px}
 button.danger{color:var(--bad)}
+a.btn{min-height:44px;border-radius:12px;padding:8px 16px;background:var(--panel);color:inherit;font-weight:600;display:inline-flex;align-items:center;text-decoration:none}a.btn.go{background:var(--acc);color:var(--on)}
+.days.weeks{grid-template-columns:repeat(8,1fr)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 input:not([type=checkbox],[type=range],[type=file]),select,textarea{width:100%;min-height:46px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card)}
 textarea{resize:vertical;line-height:1.45}
@@ -158,3 +160,4 @@ fieldset label{position:relative;width:44px;height:44px}fieldset input{position:
 fieldset span{border-radius:12px;border:3px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}fieldset input:checked+span{border-color:var(--ink)}fieldset input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
 @media(max-width:560px){#top{gap:8px}.brand{font-size:18px;line-height:1.1}#stats{gap:6px}.faces{gap:14px}}
 .tip{background:var(--panel);border-radius:16px;padding:16px;max-width:460px}.tip button{margin-top:10px}
+#lembrete{scroll-margin-top:76px}

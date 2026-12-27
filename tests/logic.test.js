@@ -265,3 +265,31 @@ test('planImport: atualiza o conteúdo pela frente, sem tocar na revisão', () =
   assert.equal(p.same, 1); assert.deepEqual(p.fresh.map(c => c.f), ['cano']);
   assert.equal(q.id, null); assert.equal(q.fresh.length, 1);
 });
+
+// ---------- uso, dificuldade e lembrete ----------
+
+test('diagnose: classifica a dificuldade, aproveitando o histórico antigo', () => {
+  const s = o => ({ d: 1, st: 5, di: 5, sc: 1, r: 4, l: 0, q: 2, lr: 1, ...o });
+  const cards = [{ id: 'novo' }, { id: 'erra', s: s({ q: 1 }) }, { id: 'antigo', s: s({ r: 9, l: 3 }) }, { id: 'lento', s: s({}) }, { id: 'bem', s: s({}) }, { id: 'firme', s: s({ st: 40, r: 9, l: 2 }) }];
+  const use = Logic.sumUse([{ c: { erra: { a: [2, 1, 0, 10, 1] }, lento: { a: [4, 0, 0, 160, 1] }, bem: { a: [4, 0, 0, 16, 1] } } }, { c: { erra: { a: [2, 1, 0, 10, 1], b: null } } }]);
+  assert.deepEqual(use.erra, { n: 4, e: 2, h: 0, t: 20 });
+  const r = Logic.diagnose(cards, use);
+  assert.deepEqual(r.map(x => x.kind), ['novo', 'fixar', 'esquece', 'esforco', 'ok', 'firme']);
+  assert.deepEqual(Logic.hardest(r).map(x => x.c.id).sort(), ['antigo', 'erra', 'lento']);
+});
+
+test('weakDecks: ordena pela dificuldade e ignora baralho com poucas respostas', () => {
+  const x = (deck, n, e, kind) => ({ c: { deck }, n, e, kind });
+  assert.deepEqual(Logic.weakDecks([x('a', 10, 1, 'ok'), x('b', 10, 6, 'fixar'), x('c', 2, 2, 'fixar')]).map(d => d.id), ['b', 'a']);
+});
+
+test('mergeDocs: soma o uso de dois aparelhos sem contar em dobro', () => {
+  const mine = { 'use-2026-12': { c: { x: { a: [5, 1, 0, 9, 1] } } } }, theirs = { 'use-2026-12': { c: { x: { a: [3, 1, 0, 5, 1], b: [2, 2, 0, 4, 1] }, y: { b: [1, 0, 0, 2, 1] } } } };
+  assert.deepEqual(Logic.mergeDocs(mine, theirs), { 'use-2026-12': { c: { x: { b: [2, 2, 0, 4, 1] }, y: { b: [1, 0, 0, 2, 1] } } } });
+});
+
+test('reminderICS: evento diário com alarme no horário escolhido', () => {
+  const t = Logic.reminderICS('19:30', '20261228');
+  assert.match(t, /DTSTART:20261228T193000\r\n/); assert.match(t, /RRULE:FREQ=DAILY\r\n/); assert.match(t, /BEGIN:VALARM/);
+  assert.ok(Logic.TIMES.includes('06:00') && Logic.TIMES.at(-1) === '23:30');
+});
