@@ -47,6 +47,45 @@ const Logic = (() => {
     return out.concat(fresh.map(c => c.id));
   };
 
+  /* ---------- livros lidos do começo ao fim ---------- */
+  // Baralhos numerados com o mesmo começo de nome ("Eneida 01. Livro I, versos 1 a 20", "Eneida 02. ...") são trechos de um livro.
+  const books = (decks, cards) => {
+    const groups = new Map(), start = {}, by = {};
+    for (const d of decks) {
+      const m = /^(.*?\S)\s+(\d{1,4})(?!\d)[.:,)\s-]*(.*)$/.exec(d.name || ''); if (!m) continue;
+      const k = norm(m[1]) + '|' + (d.lang || ''); if (!groups.has(k)) groups.set(k, { name: m[1], parts: [] });
+      groups.get(k).parts.push({ id: d.id, n: +m[2], name: m[3] || d.name });
+    }
+    for (const c of cards) { start[c.deck] = Math.min(start[c.deck] ?? Infinity, c.o || 0); (by[c.deck] ||= []).push(c); }
+    return [...groups.values()].filter(g => {
+      const n = g.parts.map(p => p.n); // "Lei 8112" e "Lei 9784" não são trechos de um livro
+      return new Set(n).size > 1 && Math.max(...n) - Math.min(...n) < 2 * n.length + 3;
+    }).map(g => {
+      g.parts.sort((a, b) => a.n - b.n || (start[a.id] ?? 0) - (start[b.id] ?? 0));
+      return { ...g, start: Math.min(...g.parts.map(p => start[p.id] ?? Infinity)), by };
+    });
+  };
+  // Cartões e baralhos na ordem em que se lê; o que não é livro continua na ordem em que foi criado.
+  const inReadingOrder = (decks, cards) => {
+    const bs = books(decks, cards), at = {};
+    for (const b of bs) b.parts.forEach((p, i) => { at[p.id] = [b.start, i]; });
+    const o = c => c.o || 0, key = c => at[c.deck] || [o(c), 0];
+    const newest = {}; for (const b of bs) { const t = Math.max(...b.parts.map(p => decks.find(d => d.id === p.id).at || 0)); b.parts.forEach(p => { newest[p.id] = t; }); }
+    const when = d => newest[d.id] ?? (d.at || 0), book = d => at[d.id]?.[0] ?? -1, part = d => at[d.id]?.[1] ?? 0;
+    return {
+      cards: cards.slice().sort((a, b) => key(a)[0] - key(b)[0] || key(a)[1] - key(b)[1] || o(a) - o(b)),
+      decks: decks.slice().sort((a, b) => when(b) - when(a) || book(a) - book(b) || part(a) - part(b))
+    };
+  };
+  // Onde a leitura está: o primeiro trecho que ainda tem palavra nova. "ref" é o lugar da próxima palavra nova no livro.
+  const reading = (decks, cards) => books(decks, cards).map(b => {
+    const list = p => (b.by[p.id] || []).slice().sort((x, y) => (x.o || 0) - (y.o || 0)), all = b.parts.flatMap(list);
+    const i = b.parts.findIndex(p => list(p).some(isNew)), now = b.parts[i], cs = now ? list(now) : [], next = cs.find(isNew);
+    const ref = /(?:^|[.\n]\s*)([^.\n]*\d)\.?\s*$/.exec(next?.et || '');
+    return { name: b.name, start: b.start, all: all.length, seen: all.filter(c => !isNew(c)).length, done: i < 0 ? b.parts.length : i, parts: b.parts.length,
+      now: now && { id: now.id, name: now.name, all: cs.length, seen: cs.filter(c => !isNew(c)).length, ref: ref ? ref[1].trim() : '' } };
+  }).filter(b => b.all).sort((a, b) => a.start - b.start);
+
   /* ---------- pontos ---------- */
   const xpFor = (g, combo, free) => free ? 3 : g === 1 ? 4 : 10 + Math.min(5, Math.floor(combo / 5));
   const levelAt = xp => { let l = 1; while (60 * l * (l + 1) <= xp) l++; const a = 60 * l * (l - 1), b = 60 * l * (l + 1); return { l, from: a, to: b, pct: Math.round((xp - a) / (b - a) * 100) }; };
@@ -286,6 +325,6 @@ const Logic = (() => {
     return best;
   };
 
-  return { DAY, uid, p2, dayKey, endOfDay, addDays, grade, interval, isNew, isDue, shuffle, buildQueue, xpFor, levelAt, MISSIONS, zero, sumDays, streak, bestStreak, dayCoins, card, parseFile, lines, splitText, sumUse, KINDS, HARD, diagnose, hardest, weakDecks, period, reminderICS, TIMES, mergeDocs, planImport, norm, checkTyped };
+  return { DAY, uid, p2, dayKey, endOfDay, addDays, grade, interval, isNew, isDue, shuffle, buildQueue, inReadingOrder, reading, xpFor, levelAt, MISSIONS, zero, sumDays, streak, bestStreak, dayCoins, card, parseFile, lines, splitText, sumUse, KINDS, HARD, diagnose, hardest, weakDecks, period, reminderICS, TIMES, mergeDocs, planImport, norm, checkTyped };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;

@@ -293,3 +293,20 @@ test('reminderICS: evento diário com alarme no horário escolhido', () => {
   assert.match(t, /DTSTART:20261228T193000\r\n/); assert.match(t, /RRULE:FREQ=DAILY\r\n/); assert.match(t, /BEGIN:VALARM/);
   assert.ok(Logic.TIMES.includes('06:00') && Logic.TIMES.at(-1) === '23:30');
 });
+
+test('leitura: palavras novas seguem o livro, mesmo importado de trás para a frente', () => {
+  const decks = [{ id: 'c', name: 'Eneida 3. Livro II', lang: 'la', at: 1 }, { id: 'b', name: 'Eneida 2. Livro I, versos 21 a 47', lang: 'la', at: 2 }, { id: 'a', name: 'Eneida 01. Livro I, versos 1 a 20', lang: 'la', at: 3 }, { id: 'x', name: 'Direito Civil', at: 9 }, { id: 'y', name: 'Lei 8112', at: 5 }, { id: 'z', name: 'Lei 9784', at: 4 }];
+  const cards = [{ id: 'c1', deck: 'c', o: 1 }, { id: 'b1', deck: 'b', o: 2 }, { id: 'a1', deck: 'a', o: 3, s: { d: 0, q: 2 } }, { id: 'a2', deck: 'a', o: 4, et: 'os deuses para o Lácio\nLatio: dativo singular. Eneida I, 6' }, { id: 'z1', deck: 'z', o: 5 }, { id: 'y1', deck: 'y', o: 6 }, { id: 'x1', deck: 'x', o: 7 }];
+  const r = Logic.inReadingOrder(decks, cards);
+  assert.deepEqual(r.cards.map(c => c.id), ['a1', 'a2', 'b1', 'c1', 'z1', 'y1', 'x1']);
+  assert.deepEqual(r.decks.map(d => d.id), ['x', 'y', 'z', 'a', 'b', 'c']);
+  assert.deepEqual(Logic.buildQueue(r.cards.filter(c => !c.s), 2), ['a2', 'b1']);
+  const [e, ...rest] = Logic.reading(decks, cards);
+  assert.equal(rest.length, 0);
+  assert.deepEqual({ ...e, start: 0 }, { name: 'Eneida', start: 0, all: 4, seen: 1, done: 0, parts: 3, now: { id: 'a', name: 'Livro I, versos 1 a 20', all: 2, seen: 1, ref: 'Eneida I, 6' } });
+});
+
+test('leitura: livro todo visto não tem trecho atual', () => {
+  const s = { d: 0, q: 2 }, [b] = Logic.reading([{ id: 'a', name: 'Marcos 1' }, { id: 'b', name: 'Marcos 2' }], [{ id: '1', deck: 'a', o: 1, s }, { id: '2', deck: 'b', o: 2, s }]);
+  assert.equal(b.now, undefined); assert.equal(b.done, 2);
+});

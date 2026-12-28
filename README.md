@@ -37,3 +37,7 @@ O Flashcards em Dia usa a [PolyForm Noncommercial 1.0.0](LICENSE.md). Em resumo:
 Este resumo só ajuda a leitura. O que vale é o texto da licença. O código é aberto para consulta e colaboração, mas, por causa da restrição comercial, não é "open source" na definição da Open Source Initiative.
 
 As bibliotecas e fontes de terceiros, em `vendor/` e `solo/fonts/`, mantêm as próprias licenças, reproduzidas em `vendor/LICENCAS.txt`.
+
+## Livros na ordem da leitura
+
+Baralhos com o mesmo começo de nome e numerados, como `Eneida 01. Livro I, versos 1 a 20` e `Eneida 02. Livro I, versos 21 a 47`, são tratados como trechos de um livro. As palavras novas são apresentadas do primeiro trecho ao último, qualquer que seja a ordem de importação, e a tela Hoje mostra o trecho atual. Se a tradução do exemplo terminar com a referência (`Eneida I, 2`), ela aparece como o ponto a que o vocabulário já chegou.

@@ -51,7 +51,7 @@
     const live = new Set(decks.map(d => d.id));
     for (const [id, d] of Object.entries(D)) if (id.startsWith('cards-') && live.has(d.deck))
       for (const [cid, c] of Object.entries(d.cards || {})) if (c) cards.push(byId[cid] = { ...c, id: cid, deck: d.deck, doc: id });
-    cards.sort((a, b) => (a.o || 0) - (b.o || 0)); decks.sort((a, b) => (b.at || 0) - (a.at || 0));
+    ({ cards, decks } = L.inReadingOrder(decks, cards));
     calc();
   };
   const calc = () => {
@@ -185,6 +185,10 @@
     const q = L.norm(F.find); if (!q) return `<div class="grid">${decks.map(deckTile).join('')}</div>`;
     return cards.filter(c => L.norm(c.f + ' ' + c.b + ' ' + (c.ex || '')).includes(q)).slice(0, 80).map(c => qa(c, 'card')).join('') || '<p>Nenhum cartão encontrado.</p>';
   };
+  const readBox = () => L.reading(decks, cards).map(b => { const n = b.now, left = n && n.all - n.seen, days = n && Math.ceil(left / Math.max(1, P().fresh));
+    return `<section class="stack"><h2>Leitura: ${esc(b.name)}</h2><div class="meter" role="img" aria-label="${b.seen} de ${b.all} palavras do livro já vistas"><b style="width:${b.seen / b.all * 100}%"></b></div>
+      ${n ? `<p><b>${esc(n.name)}</b><br>${n.seen} de ${n.all} palavras deste trecho já vistas. ${left === 1 ? 'Falta 1' : `Faltam ${left}`}, ${days === 1 ? 'para um dia' : `cerca de ${days} dias`} no seu ritmo.${n.ref && n.seen + b.done ? ` Você já viu as palavras até perto de ${esc(n.ref)}.` : ''}</p><div><button class="go" data-a="study" data-v="${esc(n.id)}">Estudar este trecho</button></div>` : '<p>Você já viu todas as palavras deste livro. Agora é ler e manter as revisões em dia.</p>'}
+      <p class="soft">${b.done} de ${b.parts} trechos completos. As palavras novas seguem a ordem do livro.</p></section>`; }).join('');
   const starter = () => `<div class="stack"><h2>Comece por aqui</h2><p>Envie um PDF, um texto ou fotos do caderno e a IA escreve os cartões. Você revisa antes de salvar.</p><div class="row"><button class="go" data-a="go" data-v="criar">Criar meu primeiro baralho</button><button data-a="demo" data-v="dir">Testar com Direito Constitucional</button><button data-a="demo" data-v="en">Testar com inglês</button></div></div>`;
 
   const VIEW = {
@@ -197,7 +201,7 @@
         <div class="meter" role="img" aria-label="Meta do dia: ${pct}%"><b style="width:${pct}%"></b></div><p class="soft">Meta do dia: ${t.n} de ${g} respostas</p>
         ${c.all ? '<div><button class="big go" data-a="study" data-v="">Estudar agora</button></div>' : ''}` : '<p>Crie um baralho e ele aparece aqui na hora certa de revisar.</p>'}</div>
         <div class="pile" aria-hidden="true"><i></i><i></i>${pet(!cards.length ? 'ok' : c.all ? 'ok' : 'feliz')}</div></div></div>
-      <div class="wrap">${cards.length ? `<div class="two"><section><h2>Missões de hoje</h2>${L.MISSIONS.map(m => { const v = Math.min(m.goal, t[m.id]); return `<div class="item"><div><b>${m.name}</b><div class="meter" style="margin-top:6px"><b style="width:${v / m.goal * 100}%"></b></div></div>${v >= m.goal ? '<span class="done">+10 moedas</span>' : `<span>${v}/${m.goal}</span>`}</div>`; }).join('')}</section>
+      <div class="wrap">${cards.length ? `${readBox()}<div class="two"><section><h2>Missões de hoje</h2>${L.MISSIONS.map(m => { const v = Math.min(m.goal, t[m.id]); return `<div class="item"><div><b>${m.name}</b><div class="meter" style="margin-top:6px"><b style="width:${v / m.goal * 100}%"></b></div></div>${v >= m.goal ? '<span class="done">+10 moedas</span>' : `<span>${v}/${m.goal}</span>`}</div>`; }).join('')}</section>
         <section class="stack"><h2>Próximos 7 dias</h2><div class="days">${next.map((x, i) => `<div>${x.n}<b style="height:${Math.round(x.n / mx * 80)}px"></b><span>${i ? x.d.toLocaleDateString('pt-BR', { weekday: 'short' }).slice(0, 3) : 'hoje'}</span></div>`).join('')}</div></section></div>
         ${installTip(true)}${weakBox()}
         <section class="stack"><h2>Baralhos</h2><div class="grid">${decks.slice().sort((a, b) => counts(deckCards(b.id)).all - counts(deckCards(a.id)).all).slice(0, 6).map(deckTile).join('')}</div></section>` : starter()}</div>`;
