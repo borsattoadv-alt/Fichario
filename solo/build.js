@@ -9,7 +9,7 @@ const flag = '<script>window.FICHARIO_SOLO = true;</script>\n';
 
 fs.mkdirSync(app, { recursive: true });
 for (const d of ['vendor', 'solo/fonts', 'solo/icons']) fs.cpSync(path.join(root, d), path.join(app, path.basename(d)), { recursive: true });
-for (const f of ['logic.js', 'store.js', 'app.js']) fs.copyFileSync(path.join(root, f), path.join(app, f));
+for (const f of ['logic.js', 'store.js', 'sync.js', 'app.js']) fs.copyFileSync(path.join(root, f), path.join(app, f));
 fs.writeFileSync(path.join(app, 'app.css'), fonts(n => `fonts/${n}.woff2`) + read('app.css'));
 fs.writeFileSync(path.join(app, 'index.html'), html.replace('</head>', `<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icone-192.png"><link rel="apple-touch-icon" href="icons/icone-180.png">

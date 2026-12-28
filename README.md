@@ -4,7 +4,7 @@ Aplicativo de flashcards em português, com repetição programada (FSRS), perfi
 
 A tela Desempenho mostra acertos, erros e os cartões e baralhos que mais precisam de estudo, com treino dirigido. O lembrete diário vai para o calendário do aparelho.
 
-Os cartões e o progresso ficam só no aparelho de quem usa. Isso inclui os dados de uso. Nada é enviado para este repositório.
+Os cartões e o progresso, inclusive os dados de uso, ficam no aparelho de quem usa. Só saem dele, cifrados, se a pessoa ligar a sincronização. Nada é enviado para este repositório.
 
 **Usar agora:** https://borsattoadv-alt.github.io/Fichario/
 
@@ -41,3 +41,13 @@ As bibliotecas e fontes de terceiros, em `vendor/` e `solo/fonts/`, mantêm as p
 ## Livros na ordem da leitura
 
 Baralhos com o mesmo começo de nome e numerados, como `Eneida 01. Livro I, versos 1 a 20` e `Eneida 02. Livro I, versos 21 a 47`, são tratados como trechos de um livro. As palavras novas são apresentadas do primeiro trecho ao último, qualquer que seja a ordem de importação, e a tela Hoje mostra o trecho atual. Se a tradução do exemplo terminar com a referência (`Eneida I, 2`), ela aparece como o ponto a que o vocabulário já chegou.
+
+## Sincronização entre aparelhos
+
+Fica em Ajustes, "Sincronizar aparelhos", e vale por perfil. Os dados vão para um repositório **privado** do GitHub da própria pessoa, nunca para este aqui, e saem do aparelho já cifrados (AES-GCM). Não há servidor.
+
+1. Crie um repositório privado e uma [chave de acesso restrita a ele](https://github.com/settings/personal-access-tokens/new), com a permissão Contents em "Read and write".
+2. No primeiro aparelho, escolha "É o primeiro aparelho" e informe o repositório e a chave.
+3. Copie o código gerado e cole nos outros aparelhos, em "Já tenho um código".
+
+O código contém a chave de acesso e a chave da cifra. Quem o tiver lê e altera os dados daquele perfil, por isso não deve ser publicado. As regras de junção estão em `sync.js`.

@@ -8,7 +8,7 @@ const Store = (() => {
   const merge = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = isObj(v) && isObj(o[k]) ? merge(o[k], v) : v; return o; };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const boxes = {};
-  let db = null, rootPath = '', cloud = false, person = null, onChange = () => {}, onStatus = () => {}, slow = 0;
+  let db = null, rootPath = '', cloud = false, person = null, onChange = () => {}, onStatus = () => {}, onWrite = () => {}, slow = 0;
 
   const makeBox = pid => {
     const key = pid === 'main' ? LS : `${LS}:${pid}`;
@@ -78,7 +78,9 @@ const Store = (() => {
         onChange();
       }, () => { if (mode !== 'local') { clearTimeout(slow); onStatus('lost'); } });
     };
-    const box = { failed: false, docs, patch, remove, openLocal, retry: () => Object.keys(wait).forEach(flush), readLocal, get mode() { return mode; } };
+    // Grava de uma vez o resultado da sincronização (só no modo local): documentos inteiros, sem somar com os daqui.
+    const replace = ({ set, del, state }, key) => { if (mode !== 'local') return; for (const id of del) delete base[id]; Object.assign(base, set, { [key]: state }); saveLocal(); };
+    const box = { replace, failed: false, docs, patch, remove, openLocal, retry: () => Object.keys(wait).forEach(flush), readLocal, get mode() { return mode; } };
     if (cloud) openCloud(); else openLocal();
     return box;
   };
@@ -120,7 +122,7 @@ const Store = (() => {
 
   return {
     start, people, chosenBefore, setPerson, savePerson, dropPerson, localLeft, bringLocal,
-    docs: () => cur()?.docs() || {}, patch: (id, d) => cur().patch(id, d), remove: id => cur().remove(id), retry: () => Object.values(boxes).forEach(b => b.retry()),
+    docs: () => cur()?.docs() || {}, patch: (id, d) => { cur().patch(id, d); onWrite(); }, remove: id => { cur().remove(id); onWrite(); }, replace: (r, key) => cur().replace(r, key), set onWrite(f) { onWrite = f; }, retry: () => Object.values(boxes).forEach(b => b.retry()),
     get person() { return person; }, get mode() { return cur()?.mode || 'loading'; }
   };
 })();
